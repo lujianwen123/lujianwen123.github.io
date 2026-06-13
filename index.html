@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>企业预授信额度智能测算系统</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+        body{background:#f5f7fa;padding:15px;font-size:14px;}
+        .box{background:#fff;border-radius:12px;padding:20px;margin-bottom:15px;box-shadow:0 2px 8px #00000010;}
+        h3{text-align:center;color:#093877;margin-bottom:20px;font-size:18px;}
+        .item{margin-bottom:14px;}
+        label{display:block;color:#666;margin-bottom:5px;}
+        input,select{width:100%;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:6px;font-size:15px;background:#fff;}
+        .result{background:#f0f7ff;border:1px solid #cce5ff;border-radius:8px;padding:18px;}
+        .tip-rate{background:#fff3cd;padding:10px;border-radius:6px;color:#856404;margin-top:10px;}
+        .btn{width:100%;height:48px;border:none;border-radius:8px;font-size:16px;margin-top:15px;}
+        .calc{background:#0066cc;color:#fff;}
+        .reset{background:#eee;color:#333;margin-top:10px;}
+        .numbig{font-size:22px;color:#0066cc;font-weight:bold;}
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h3>企业预授信智能测算系统</h3>
+
+        <div class="item">
+            <label>企业名称</label>
+            <input type="text" id="companyName" placeholder="请输入企业全称">
+        </div>
+        <div class="item">
+            <label>统一社会信用代码（税号）</label>
+            <input type="text" id="taxNo" placeholder="18位税号">
+        </div>
+        <div class="item">
+            <label>法定代表人姓名</label>
+            <input type="text" id="legalPerson" placeholder="法人姓名">
+        </div>
+        <div class="item">
+            <label>是否高新技术企业</label>
+            <select id="isHighTech">
+                <option value="0">否</option>
+                <option value="1">是</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="box">
+        <div class="item">
+            <label>企业年营收（万元）</label>
+            <input type="number" id="revenue" placeholder="例：800">
+        </div>
+        <div class="item">
+            <label>企业年开票金额（万元）</label>
+            <input type="number" id="invoice" placeholder="例：600">
+        </div>
+        <div class="item">
+            <label>企业年净利润（万元）</label>
+            <input type="number" id="profit" placeholder="例：60">
+        </div>
+        <div class="item">
+            <label>企业年纳税总额（万元）</label>
+            <input type="number" id="taxAmount" placeholder="例：20">
+        </div>
+        <div class="item">
+            <label>当前企业负债余额（万元）</label>
+            <input type="number" id="debt" placeholder="例：100">
+        </div>
+    </div>
+
+    <div class="box result">
+        <div style="color:#0056b3;font-weight:bold;margin-bottom:10px;">✅ 预授信测算结果</div>
+        <div>企业名称：<span id="sName">--</span></div>
+        <div>企业税号：<span id="sTax">--</span></div>
+        <div>法人姓名：<span id="sPerson">--</span></div>
+        <div>高新资质：<span id="sTech">--</span></div>
+        <div style="margin-top:8px;">综合评分：<span id="score">0</span> 分</div>
+        <div>授信评级：<span id="level">待测算</span></div>
+        <div style="margin-top:12px;">可贷预授信额度：</div>
+        <div class="numbig" id="quota">0.00 万元</div>
+
+        <div class="tip-rate">
+            授信年化利率：<strong>2.6% - 3.6%</strong><br>
+            系统最高授信额度：<strong>3000万元封顶</strong>
+        </div>
+    </div>
+
+    <button class="btn calc" onclick="calc()">立即测算额度</button>
+    <button class="btn reset" onclick="resetAll()">重置数据</button>
+
+<script>
+// 核心风控：最高额度固定3000万封顶
+const MAX_QUOTA = 3000;
+
+function calc(){
+    //取值
+    let name = document.getElementById('companyName').value;
+    let tax = document.getElementById('taxNo').value;
+    let person = document.getElementById('legalPerson').value;
+    let hightech = parseInt(document.getElementById('isHighTech').value);
+
+    let rev = Number(document.getElementById('revenue').value)||0;
+    let inv = Number(document.getElementById('invoice').value)||0;
+    let pro = Number(document.getElementById('profit').value)||0;
+    let taxamt = Number(document.getElementById('taxAmount').value)||0;
+    let debt = Number(document.getElementById('debt').value)||0;
+
+    // 营收评分 25
+    let sRev = 0;
+    if(rev>=1000)sRev=25;
+    else if(rev>=500)sRev=20;
+    else if(rev>=200)sRev=15;
+    else if(rev>=50)sRev=8;
+    else sRev=2;
+
+    // 开票评分 20
+    let sInv=0;
+    if(inv>=800)sInv=20;
+    else if(inv>=400)sInv=16;
+    else if(inv>=150)sInv=10;
+    else if(inv>=30)sInv=5;
+    else sInv=1;
+
+    // 利润 20
+    let sPro=0;
+    if(pro>=200)sPro=20;
+    else if(pro>=100)sPro=16;
+    else if(pro>=30)sPro=10;
+    else if(pro>0)sPro=4;
+    else sPro=0;
+
+    // 纳税15
+    let sTax=0;
+    if(taxamt>=80)sTax=15;
+    else if(taxamt>=40)sTax=12;
+    else if(taxamt>=10)sTax=7;
+    else if(taxamt>0)sTax=3;
+    else sTax=0;
+
+    // 高新10
+    let sTech = hightech?10:0;
+
+    // 负债率10
+    let debtRate = rev==0?1:debt/rev;
+    let sDebt=0;
+    if(debtRate<0.2)sDebt=10;
+    else if(debtRate<0.4)sDebt=7;
+    else if(debtRate<0.6)sDebt=4;
+    else sDebt=1;
+
+    let total = sRev+sInv+sPro+sTax+sTech+sDebt;
+    total = Math.round(total);
+
+    //评级
+    let level="";
+    if(total>=85)level="A级（优质企业｜可批高额）";
+    else if(total>=70)level="B级（良好企业｜正常授信）";
+    else if(total>=50)level="C级（一般企业｜小额授信）";
+    else if(total>=30)level="D级（审慎准入｜极低额度）";
+    else level="E级（暂不符合授信条件）";
+
+    //额度测算
+    let base = Math.max(rev,inv);
+    let quota=0;
+    if(total>=85)quota=base*0.4;
+    else if(total>=70)quota=base*0.25;
+    else if(total>=50)quota=base*0.12;
+    else if(total>=30)quota=base*0.05;
+    else quota=0;
+
+    // 强制封顶3000万
+    if(quota>MAX_QUOTA)quota=MAX_QUOTA;
+
+    //渲染
+    document.getElementById('sName').innerText=name||"未填写";
+    document.getElementById('sTax').innerText=tax||"未填写";
+    document.getElementById('sPerson').innerText=person||"未填写";
+    document.getElementById('sTech').innerText=hightech?"是":"否";
+    document.getElementById('score').innerText=total;
+    document.getElementById('level').innerText=level;
+    document.getElementById('quota').innerText=quota.toFixed(2)+" 万元";
+}
+
+function resetAll(){
+    window.location.reload();
+}
+</script>
+</body>
+</html>
